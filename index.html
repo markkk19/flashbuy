@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mark's Mobile Shop</title>
+    <style>
+        /* --- CSS CONFIGURATION --- */
+        :root {
+            --primary: #fb4d2d; 
+            --login-bg: #2d2d3f; 
+            --success: #28a745; 
+            --danger: #dc3545;  
+            --info: #5a5b5c;    
+            --add-cart: #ea5b14; 
+            --bg: #f5f5f5;
+            --white: #ffffff;
+            --text: #333;
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            margin: 0; padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        /* --- BUTTON CLASSES --- */
+        .btn-main {
+            color: white; border: none;
+            padding: 15px; width: 100%;
+            border-radius: 12px; font-weight: bold;
+            cursor: pointer; font-size: 16px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-view { background-color: var(--info); }
+        .btn-add-cart { background-color: var(--add-cart); }
+        .btn-checkout { background-color: var(--success); }
+        .btn-auth { background-color: var(--primary); }
+        .btn-logout { background-color: var(--danger); }
+
+        /* --- SEARCH BAR STYLE --- */
+        .search-container {
+            padding: 10px 15px;
+            background: var(--white);
+            position: sticky;
+            top: 55px; /* Right below header */
+            z-index: 90;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            box-sizing: border-box;
+            background: #fafafa;
+        }
+
+        /* --- OVERLAY SCREENS --- */
+        .overlay-page {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--login-bg);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000;
+        }
+
+        #recovery-page { background: #1a1a2e; z-index: 3000; }
+
+        .auth-box {
+            background: var(--white);
+            padding: 40px 30px;
+            border-radius: 25px;
+            width: 85%;
+            max-width: 350px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+
+        .input-field {
+            width: 100%; padding: 15px; margin: 10px 0;
+            border: 1px solid #ddd; border-radius: 12px;
+            box-sizing: border-box; outline: none;
+        }
+
+        /* --- APP STRUCTURE --- */
+        header {
+            background: var(--white);
+            padding: 15px; text-align: center;
+            font-weight: bold; font-size: 20px;
+            box-shadow: var(--shadow);
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .container { padding: 15px; margin-bottom: 80px; }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .card { 
+            background: var(--white); border-radius: 15px; 
+            overflow: hidden; box-shadow: var(--shadow); 
+            cursor: pointer; display: flex; flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+        }
+
+        .card:hover { transform: scale(1.05); box-shadow: 0 8px 25px rgba(0,0,0,0.2); z-index: 5; }
+        .card:active { transform: scale(0.95); }
+
+        .card-img-container {
+            width: 100%; height: 150px;
+            background-color: white; display: flex;
+            align-items: center; justify-content: center;
+            padding: 10px; box-sizing: border-box;
+        }
+
+        .card img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+        .card-info { padding: 12px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .card-price { color: var(--primary); font-weight: bold; font-size: 16px; }
+
+        /* Detail View */
+        .detail-card { background: var(--white); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+        .detail-img-container {
+            width: 100%; height: 300px;
+            background-color: white; display: flex;
+            align-items: center; justify-content: center;
+            padding: 20px; box-sizing: border-box;
+        }
+        .detail-img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .detail-content { padding: 20px; }
+
+        /* --- NAVIGATION --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%;
+            background: var(--white); display: flex;
+            justify-content: space-around; padding: 12px 0;
+            border-top: 1px solid #eee; z-index: 1000;
+        }
+
+        .nav-item { text-decoration: none; color: #777; text-align: center; font-size: 11px; flex: 1; position: relative; }
+        .nav-item.active { color: var(--primary); }
+        .badge { background: var(--primary); color: white; padding: 2px 6px; border-radius: 10px; font-size: 10px; position: absolute; top: -5px; right: 15%; }
+
+        .hidden { display: none !important; }
+
+        .check-icon {
+            width: 80px; height: 80px;
+            background: var(--success); color: white;
+            font-size: 50px; line-height: 80px;
+            border-radius: 50%; display: inline-block;
+            margin-bottom: 20px;
+            animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="overlay-page">
+        <div class="auth-box">
+            <h2 style="margin:0 0 10px 0; color: var(--text);">Welcome</h2>
+            <input type="text" id="user" class="input-field" placeholder="Username">
+            <input type="password" id="pass" class="input-field" placeholder="Password">
+            <button class="btn-main btn-auth" onclick="app.login()">SIGN IN</button>
+            <p style="margin-top:15px; font-size:13px;">
+                <a href="#" style="color:var(--primary); text-decoration:none; font-weight:bold;" onclick="app.toggleRecovery(true)">Forgot Password?</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="recovery-page" class="overlay-page hidden">
+        <div class="auth-box">
+            <h3 style="color:var(--primary); margin-top:0;">Recovery</h3>
+            <p id="recovery-hint" style="font-size:14px; color:#666;">Enter username to see hint.</p>
+            <input type="text" id="recover-user" class="input-field" placeholder="Username">
+            <button class="btn-main btn-auth" onclick="app.getHint()">GET HINT</button>
+            <button class="btn-main" style="background:#eee; color:#333; margin-top:10px;" onclick="app.toggleRecovery(false)">BACK</button>
+        </div>
+    </div>
+
+    <header id="app-header">Flash Store</header>
+
+    <div id="search-bar" class="search-container">
+        <input type="text" id="main-search" class="search-input" placeholder="Search products..." onkeyup="app.filterProducts()">
+    </div>
+
+    <div class="container">
+        <div id="home-view" class="product-grid"></div>
+
+        <div id="detail-view" class="hidden">
+            <div class="detail-card">
+                <div class="detail-img-container"><img id="detail-img" src="" class="detail-img"></div>
+                <div class="detail-content">
+                    <h2 id="detail-name" style="margin:0;"></h2>
+                    <p id="detail-price" style="color:var(--primary); font-weight:bold; font-size:22px; margin:10px 0;"></p>
+                    <p id="detail-desc" style="color:#666; line-height:1.6;"></p>
+                    <div style="display:flex; gap:10px; margin-top:20px;">
+                        <button class="btn-main btn-add-cart" id="detail-add-btn" style="flex:2;">ADD TO CART</button>
+                        <button class="btn-main" style="flex:1; background:#ccc; color:#333;" onclick="app.show('home', document.querySelector('.nav-item'))">BACK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cart-view" class="hidden">
+            <h3 style="text-align:center;">My Cart</h3>
+            <div id="cart-list"></div>
+            <div style="background:white; padding:20px; border-radius:15px; margin-top:20px; box-shadow:var(--shadow);">
+                <h4 id="total-price" style="margin:0 0 15px 0; font-size:18px;">Total: $0.00</h4>
+                <button class="btn-main btn-checkout" onclick="app.checkout()">CHECKOUT NOW</button>
+            </div>
+        </div>
+
+        <div id="profile-view" class="hidden">
+            <div style="text-align:center; padding: 20px 0;">
+                <div style="width:80px; height:80px; background:#ddd; border-radius:50%; margin:0 auto 10px; line-height:80px; font-size:30px;">👤</div>
+                <h3 id="profile-name">User</h3>
+                <p style="color:#777;">Verified Account</p>
+            </div>
+            <div style="background:white; padding:15px; border-radius:15px; box-shadow:var(--shadow);">
+                <p>📍 San Jose City</p>
+                <p>💳 Visa **** 5566</p>
+                <button class="btn-main btn-logout" onclick="app.logout()">LOGOUT ACCOUNT</button>
+            </div>
+        </div>
+
+        <div id="success-view" class="hidden">
+            <div style="background:white; padding:40px 20px; border-radius:20px; text-align:center; box-shadow:var(--shadow); margin-top:50px;">
+                <div class="check-icon">✓</div>
+                <h2 style="color:var(--success);">Confirmed!</h2>
+                <p>Order #<span id="order-id"></span> has been placed.</p>
+                <button class="btn-main btn-view" onclick="app.show('home', document.querySelector('.nav-item'))">CONTINUE SHOPPING</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="app.show('home', this)">🏠<br>Home</div>
+        <div class="nav-item" onclick="app.show('cart', this)">🛒<br>Cart <span id="count" class="badge">0</span></div>
+        <div class="nav-item" onclick="app.show('profile', this)">👤<br>Profile</div>
+    </nav>
+
+    <script>
+        const app = {
+            products: [
+                { id: 1, name: "Smart Watch Ultra", price: 199.00, img: "images/smartwatch.webp", desc: "Advanced health tracking with a titanium build and 3-day battery life." },
+                { id: 2, name: "Wireless Buds Pro", price: 89.50, img: "images/wireless.jpg", desc: "Noise cancellation with crystal clear audio and wireless charging." },
+                { id: 3, name: "Power Bank 20k", price: 45.00, img: "images/bank.jpg", desc: "Fast-charging 20,000mAh battery for all your mobile devices." },
+                { id: 4, name: "iPhone Case", price: 15.00, img: "images/case.jpg", desc: "Sleek, shock-absorbent clear case to protect your phone from drops." },
+                { id: 5, name: "Gaming Mouse", price: 65.00, img: "images/mouse.jpg", desc: "High-precision wireless gaming mouse with custom RGB lighting." },
+                { id: 6, name: "Bluetooth Speaker", price: 55.00, img: "images/speacker.jpg", desc: "Waterproof portable speaker with deep bass and 12-hour playtime." }
+            ],
+            cart: [],
+
+            init: function() { this.renderProducts(this.products); },
+
+            login: function() {
+                const u = document.getElementById('user').value.toLowerCase();
+                const p = document.getElementById('pass').value;
+                if(u === "admin" && p === "1234") {
+                    document.getElementById('login-page').style.display = 'none';
+                    document.getElementById('profile-name').innerText = u.toUpperCase();
+                } else { alert("Try admin / 1234"); }
+            },
+
+            logout: function() {
+                if(confirm("Logout from account?")) {
+                    document.getElementById('login-page').style.display = 'flex';
+                    this.show('home', document.querySelector('.nav-item'));
+                }
+            },
+
+            toggleRecovery: function(show) {
+                document.getElementById('recovery-page').classList.toggle('hidden', !show);
+            },
+
+            getHint: function() {
+                const user = document.getElementById('recover-user').value.toLowerCase();
+                const hintBox = document.getElementById('recovery-hint');
+                if(user === "admin") {
+                    hintBox.innerHTML = "<b>Hint:</b> Password is '1234'";
+                    hintBox.style.color = "green";
+                } else {
+                    hintBox.innerText = "User not found.";
+                    hintBox.style.color = "red";
+                }
+            },
+
+            // --- SEARCH FILTER LOGIC ---
+            filterProducts: function() {
+                const query = document.getElementById('main-search').value.toLowerCase();
+                const filtered = this.products.filter(p => p.name.toLowerCase().includes(query));
+                this.renderProducts(filtered);
+            },
+
+            renderProducts: function(list) {
+                const view = document.getElementById('home-view');
+                if(list.length === 0) {
+                    view.innerHTML = "<p style='grid-column: 1/3; text-align:center; padding:20px; color:#999;'>No products found.</p>";
+                    return;
+                }
+                view.innerHTML = list.map(p => `
+                    <div class="card" onclick="app.openDetail(${p.id})">
+                        <div class="card-img-container"><img src="${p.img}" onerror="this.src='https://via.placeholder.com/400'"></div>
+                        <div class="card-info">
+                            <div style="font-size:14px; height:38px; overflow:hidden; font-weight:500;">${p.name}</div>
+                            <div class="card-price">$${p.price.toFixed(2)}</div>
+                            <button class="btn-main btn-view" style="padding:10px; font-size:12px; margin-top:10px;">View Details</button>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            openDetail: function(id) {
+                const p = this.products.find(item => item.id === id);
+                document.getElementById('detail-img').src = p.img;
+                document.getElementById('detail-name').innerText = p.name;
+                document.getElementById('detail-price').innerText = "$" + p.price.toFixed(2);
+                document.getElementById('detail-desc').innerText = p.desc;
+                document.getElementById('detail-add-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    this.addToCart(p.id);
+                };
+                this.show('detail', null);
+            },
+
+            addToCart: function(id) {
+                const product = this.products.find(p => p.id === id);
+                const existingItem = this.cart.find(item => item.id === id);
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                } else {
+                    this.cart.push({ ...product, quantity: 1 });
+                }
+                this.updateCartUI();
+                alert(product.name + " added!");
+            },
+
+            changeQuantity: function(id, delta) {
+                const item = this.cart.find(p => p.id === id);
+                if (item) {
+                    item.quantity += delta;
+                    if (item.quantity <= 0) this.cart = this.cart.filter(p => p.id !== id);
+                }
+                this.updateCartUI();
+            },
+
+            updateCartUI: function() {
+                const totalItems = this.cart.reduce((sum, item) => sum + item.quantity, 0);
+                document.getElementById('count').innerText = totalItems;
+                this.renderCart();
+            },
+
+            renderCart: function() {
+                const list = document.getElementById('cart-list');
+                const totalElem = document.getElementById('total-price');
+                let total = 0;
+                if (this.cart.length === 0) {
+                    list.innerHTML = "<p style='text-align:center; color:#999;'>Your cart is empty</p>";
+                    totalElem.innerText = "Total: $0.00";
+                    return;
+                }
+                list.innerHTML = this.cart.map(item => {
+                    total += item.price * item.quantity;
+                    return `
+                        <div style="display:flex; align-items:center; background:white; padding:10px; margin-bottom:10px; border-radius:12px; box-shadow:var(--shadow);">
+                            <img src="${item.img}" style="width:50px; height:50px; object-fit:contain; margin-right:10px; background:#f9f9f9; border-radius:8px;">
+                            <div style="flex-grow:1;">
+                                <div style="font-size:13px; font-weight:500;">${item.name}</div>
+                                <div style="color:var(--primary); font-weight:bold;">$${item.price.toFixed(2)}</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <button onclick="app.changeQuantity(${item.id}, -1)" style="width:24px; height:24px; border-radius:4px; border:1px solid #ddd; background:#eee;">-</button>
+                                <span style="font-weight:bold; min-width:15px; text-align:center;">${item.quantity}</span>
+                                <button onclick="app.changeQuantity(${item.id}, 1)" style="width:24px; height:24px; border-radius:4px; border:1px solid #ddd; background:#eee;">+</button>
+                            </div>
+                        </div>`;
+                }).join('');
+                totalElem.innerText = "Total: $" + total.toFixed(2);
+            },
+
+            show: function(viewId, el) {
+                // Hide search bar when not on Home screen
+                const sBar = document.getElementById('search-bar');
+                if(viewId === 'home') sBar.classList.remove('hidden');
+                else sBar.classList.add('hidden');
+
+                ['home', 'cart', 'profile', 'success', 'detail'].forEach(v => {
+                    const view = document.getElementById(v + '-view');
+                    if(view) view.classList.add('hidden');
+                });
+                document.getElementById(viewId + '-view').classList.remove('hidden');
+                const titles = { home: "Flash Store", cart: "My Cart", profile: "Profile", success: "Confirmed", detail: "Details" };
+                document.getElementById('app-header').innerText = titles[viewId] || "Flash Store";
+                if(el) {
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    el.classList.add('active');
+                }
+                window.scrollTo(0,0);
+            },
+
+            checkout: function() {
+                if(this.cart.length === 0) return alert("Cart is empty!");
+                document.getElementById('order-id').innerText = Math.floor(100000 + Math.random() * 900000);
+                this.cart = [];
+                this.updateCartUI();
+                this.show('success', null);
+            }
+        };
+        app.init();
+    </script>
+</body>
+</html>
